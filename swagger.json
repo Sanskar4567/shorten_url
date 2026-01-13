@@ -1,0 +1,173 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "URL Shortener API",
+    "version": "1.0.0",
+    "description": "API for URL shortening, user authentication, and bulk URL shortening."
+  },
+  "paths": {
+    "/register": {
+      "post": {
+        "summary": "Register a new user",
+        "tags": ["User Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "properties": {
+                  "username": { "type": "string", "example": "testuser" },
+                  "password": { "type": "string", "example": "testpassword" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": { "description": "User registered successfully." },
+          "400": { "description": "Username already exists or input validation error." },
+          "500": { "description": "Server error." }
+        }
+      }
+    },
+    "/login": {
+      "post": {
+        "summary": "User login",
+        "tags": ["User Authentication"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["username", "password"],
+                "properties": {
+                  "username": { "type": "string", "example": "testuser" },
+                  "password": { "type": "string", "example": "testpassword" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Login successful, returns JWT token." },
+          "400": { "description": "Invalid username or password." },
+          "500": { "description": "Server error." }
+        }
+      }
+    },
+    
+    
+    "/shorten": {
+      "post": {
+        "summary": "Shorten a single URL",
+        "tags": ["URL Shortening"],
+        "security": [
+          { "BearerAuth": [] }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["url"],
+                "properties": {
+                  "url": { "type": "string", "format": "uri", "description": "The URL to be shortened." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "A shortened URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "shortUrl": { "type": "string", "description": "The shortened URL" },
+                    "userId": { "type": "integer", "description": "The user ID if authenticated, otherwise null." }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "description": "Bad request. URL is required or invalid." },
+          "401": { "description": "Unauthorized if token is invalid or missing." },
+          "500": { "description": "Server error." }
+        }
+      }
+    },
+    "/shorten/bulk": {
+      "post": {
+        "summary": "Shorten multiple URLs from a text file",
+        "tags": ["URL Shortening"],
+        "security": [
+          { "BearerAuth": [] }
+        ],
+        "parameters":[
+          {
+            "name" : "batchSize",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 1000,
+              "description": "The number of URLs to process in a single batch."
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": { "type": "string", "format": "binary", "description": "The text file containing URLs, one URL per line." },
+                "batchSize": { 
+                   "type": "integer",
+                   "description": "Optional batch size, if not provided it will default to 1000."
+
+                 }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A list of shortened URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "originalUrl": { "type": "string", "example": "https://example.com" },
+                      "shortUrl": { "type": "string", "example": "https://ed3.in/abc123" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}
